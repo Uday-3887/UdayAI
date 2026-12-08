@@ -53,7 +53,28 @@ REQUIREMENT_RULES = {
         ],
         "description": "Identify best selling products",
         "required_columns": ["Product", "Sales"]
+    },
+
+    "missing_values": {
+        "keywords": [
+            "missing values",
+            "missing data",
+            "clean missing",
+            "null values",
+            "nulls"
+        ],
+        "description": "Identify columns containing missing values",
+        "required_columns": []
     }
+}
+
+COLUMN_ALIASES = {
+    "Date": ["Order Date", "Transaction Date", "Date"],
+    "Sales": ["Total Sales", "Revenue", "Amount", "Sales"],
+    "Customer ID": ["Customer Name", "Customer", "Customer ID"],
+    "Product": ["Product Name", "Item", "Product"],
+    "Profit": ["Net Profit", "Gross Profit", "Profit"],
+    "Revenue": ["Total Revenue", "Sales", "Amount", "Revenue"]
 }
 
 
@@ -97,17 +118,28 @@ def analyze_customer_requirement(requirement):
 
 def suggest_column(columns, candidates):
     normalized_columns = [
-        (str(column).casefold(), column)
+        (re.sub(r"[^a-z0-9]+", "", str(column).casefold()), column)
         for column in columns
     ]
 
     for candidate in candidates:
-        normalized_candidate = candidate.casefold()
+        normalized_candidate = re.sub(
+            r"[^a-z0-9]+",
+            "",
+            str(candidate).casefold()
+        )
         for normalized_column, column in normalized_columns:
-            if (
-                normalized_candidate == normalized_column
-                or normalized_candidate in normalized_column
-            ):
+            if normalized_candidate == normalized_column:
+                return column
+
+    for candidate in candidates:
+        normalized_candidate = re.sub(
+            r"[^a-z0-9]+",
+            "",
+            str(candidate).casefold()
+        )
+        for normalized_column, column in normalized_columns:
+            if normalized_candidate and normalized_candidate in normalized_column:
                 return column
 
     return None
@@ -155,13 +187,28 @@ def analyze_requirements(df, requirement):
             task["top_n"] = extract_top_n(requirement_text)
 
         # 4. Check required columns
-        missing = [
-            column
-            for column in rule["required_columns"]
-            if column not in df.columns
-        ]
+        column_mapping = {}
+        missing = []
+        for column in rule["required_columns"]:
+            actual_column = suggest_column(
+                df.columns,
+                COLUMN_ALIASES.get(column, [column])
+            )
+            if actual_column is None:
+                missing.append(column)
+            else:
+                column_mapping[column] = actual_column
 
         task["missing_columns"] = missing
+        task["column_mapping"] = column_mapping
+
+        if requirement_id == "missing_values":
+            missing_counts = df.isna().sum()
+            task["missing_value_counts"] = {
+                str(column): int(count)
+                for column, count in missing_counts.items()
+                if count > 0
+            }
 
         if missing:
             task["status"] = "needs_attention"

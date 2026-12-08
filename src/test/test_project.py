@@ -58,7 +58,7 @@ def test_visualizer_import():
 
 def test_requirement_engine_import():
     importlib.import_module(
-        "src.requirement_engine.requirement_analzyer"
+        "src.requirement_engine.requirement_analyzer"
     )
 
 

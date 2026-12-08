@@ -9,7 +9,7 @@ from src.formula_engine.formula_engine import (
     apply_approved_formulas
 )
 
-from src.requirement_engine.requirement_analzyer import (
+from src.requirement_engine.requirement_analyzer import (
     analyze_requirements
 )
 

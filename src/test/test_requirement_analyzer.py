@@ -8,7 +8,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.requirement_engine.requirement_analzyer import analyze_requirements
+from src.requirement_engine.requirement_analyzer import analyze_requirements
 
 
 def test_customer_requirements():
@@ -105,6 +105,34 @@ def test_empty_requirement():
     print("TEST 4 PASSED!")
 
 
+def test_column_aliases_and_missing_values():
+    df = pd.DataFrame({
+        "Order Date": ["2026-01-01", "2026-02-01"],
+        "Total Sales": [1000, None]
+    })
+
+    report = analyze_requirements(
+        df,
+        "Analyze monthly sales and find missing values"
+    )
+
+    monthly_sales = next(
+        task for task in report["detected_tasks"]
+        if task["requirement_id"] == "monthly_sales"
+    )
+    missing_values = next(
+        task for task in report["detected_tasks"]
+        if task["requirement_id"] == "missing_values"
+    )
+
+    assert monthly_sales["status"] == "ready"
+    assert monthly_sales["column_mapping"] == {
+        "Date": "Order Date",
+        "Sales": "Total Sales"
+    }
+    assert missing_values["missing_value_counts"] == {"Total Sales": 1}
+
+
 if __name__ == "__main__":
 
     print("\n===== UDAY AI REQUIREMENT ENGINE TESTING =====")
@@ -113,5 +141,6 @@ if __name__ == "__main__":
     test_missing_columns()
     test_invalid_requirement()
     test_empty_requirement()
+    test_column_aliases_and_missing_values()
 
     print("\nALL REQUIREMENT ENGINE TESTS PASSED!")
